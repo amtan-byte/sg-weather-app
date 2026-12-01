@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather in Singapore — At a Glance</title>
+  <link rel="icon" href="/icons/sunny.png" />
+  <style>
+    :root {
+      --title-blue: #90D5F8;
+      --primary-blue: #0A9CE0;
+      --pill-bg: #059BE5;
+      --footer-blue: #38B6F0;
+      --coffee-bg: #F6C364;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #FFFFFF;
+      color: var(--primary-blue);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px 36px;
+    }
+
+    h1 {
+      color: var(--title-blue);
+      font-size: clamp(2.1rem, 6vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    /* Cross-map layout matching Singapore geography */
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas:
+        ". north ."
+        "west central east"
+        ". south .";
+      gap: 24px 16px;
+      width: 100%;
+      max-width: 760px;
+      align-items: start;
+    }
+
+    #card-woodlands     { grid-area: north; }
+    #card-jurong-west   { grid-area: west; }
+    #card-central       { grid-area: central; }
+    #card-changi        { grid-area: east; }
+    #card-telok-blangah { grid-area: south; }
+
+    .region-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Icon + centered overlay container */
+    .icon-wrap {
+      position: relative;
+      width: clamp(82px, 16vw, 112px);
+      height: clamp(82px, 16vw, 112px);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .icon-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(0.65rem, 1.5vw, 0.78rem);
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: pre-line;
+      pointer-events: none;
+      padding: 0 12px;
+    }
+
+    /* Fine-tune vertical position inside cloud icons so text sits inside the cloud body */
+    .icon-overlay.pos-cloud {
+      padding-bottom: 16%;
+    }
+    .icon-overlay.pos-rain {
+      padding-bottom: 24%;
+    }
+    .icon-overlay.pos-thunder {
+      padding-bottom: 28%;
+    }
+
+    .region-name {
+      font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .temp-main {
+      font-size: clamp(2.3rem, 6.2vw, 3.8rem);
+      font-weight: 400;
+      line-height: 1.05;
+      margin-bottom: 6px;
+    }
+
+    .sub-stats {
+      font-size: clamp(0.8rem, 1.9vw, 0.98rem);
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .forecast-pill {
+      background-color: var(--pill-bg);
+      color: #FFFFFF;
+      font-size: clamp(0.72rem, 1.7vw, 0.88rem);
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: var(--footer-blue);
+      max-width: 560px;
+    }
+
+    .updated-line {
+      font-size: 0.92rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .credits-line {
+      font-size: 0.72rem;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .credits-line a {
+      color: var(--primary-blue);
+      font-style: italic;
+      text-decoration: underline;
+    }
+
+    .coffee-btn {
+      display: inline-block;
+      background-color: var(--coffee-bg);
+      color: #111111;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.25;
+      text-decoration: none;
+      padding: 6px 20px;
+      border-radius: 2px;
+      margin-bottom: 16px;
+    }
+
+    .coffee-btn:hover {
+      filter: brightness(0.96);
+    }
+
+    details.pwa-hint {
+      font-size: 0.75rem;
+      color: var(--primary-blue);
+      cursor: pointer;
+    }
+
+    details.pwa-hint p {
+      margin-top: 6px;
+      color: #4A7A96;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 480px) {
+      .weather-grid {
+        gap: 20px 6px;
+      }
+      .forecast-pill {
+        padding: 4px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Weather in Singapore</h1>
+
+  <main class="weather-grid" id="weather-grid">
+    <!-- Cards populated dynamically -->
+  </main>
+
+  <footer>
+    <div class="updated-line" id="updated-line">Loading live NEA weather...</div>
+    <p class="credits-line">
+      Made by alvinmark.com. For feedback/bug reports, contact me <a href="/feedback.html">here</a>. If you like this,<br />
+      do support more community projects by buying me a coffee.
+    </p>
+    <a class="coffee-btn" href="https://www.buymeacoffee.com/" target="_blank" rel="noopener">
+      Buy me<br />Coffee link
+    </a>
+    <details class="pwa-hint">
+      <summary>Consider adding this web app to your phone's home screen. Here's how:</summary>
+      <p>
+        <strong>iPhone (Safari):</strong> Tap the Share icon at the bottom, then select <em>Add to Home Screen</em>.<br />
+        <strong>Android (Chrome):</strong> Tap the three-dot menu in the top right, then select <em>Add to Home screen</em>.
+      </p>
+    </details>
+  </footer>
+
+  <script>
+    const INITIAL_REGIONS = [
+      { id: 'woodlands', name: 'Woodlands', icon: 'sunny.png' },
+      { id: 'jurong-west', name: 'Jurong West', icon: 'partly-cloudy.png' },
+      { id: 'central', name: 'Central', icon: 'cloudy.png' },
+      { id: 'changi', name: 'Changi', icon: 'rain.png' },
+      { id: 'telok-blangah', name: 'Telok Blangah', icon: 'thundery-showers.png' }
+    ];
+
+    function getOverlayStyle(iconName) {
+      // White text on dark/colored fills; sky-blue text on white cloud outline
+      const lightBgIcons = ['cloudy.png', 'partly-cloudy.png', 'windy.png'];
+      const color = lightBgIcons.includes(iconName) ? '#56C2F6' : '#FFFFFF';
+
+      let posClass = '';
+      if (iconName === 'rain.png') posClass = 'pos-rain';
+      else if (iconName === 'thundery-showers.png') posClass = 'pos-thunder';
+      else if (iconName.includes('cloudy')) posClass = 'pos-cloud';
+
+      return { color, posClass };
+    }
+
+    function renderCards(regions) {
+      const grid = document.getElementById('weather-grid');
+      grid.innerHTML = regions.map(r => {
+        const { color, posClass } = getOverlayStyle(r.icon);
+        return `
+          <section class="region-card" id="card-${r.id}">
+            <div class="icon-wrap">
+              <img src="/icons/${r.icon}" alt="${r.forecast || r.name}" />
+              ${r.overlayText ? `<span class="icon-overlay ${posClass}" style="color: ${color}">${r.overlayText}</span>` : ''}
+            </div>
+            <div class="region-name">${r.name}</div>
+            <div class="temp-main">${r.temp ?? '--'}°C</div>
+            <div class="sub-stats">
+              <div>Feels like: ${r.feelsLike ?? '--'}°</div>
+              <div>Humidity: ${r.humidity ?? '--'}%</div>
+            </div>
+            <div class="forecast-pill">Next 2h: ${r.forecast || 'Loading...'}</div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function formatSingaporeTime(isoString) {
+      const date = new Date(isoString);
+      const day = date.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Singapore'
+      });
+      const time = date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Singapore'
+      }).toLowerCase().replace(' ', '');
+      return `Updated on ${day}, at ${time} &nbsp;Source: data.gov.sg`;
+    }
+
+    async function loadWeather() {
+      renderCards(INITIAL_REGIONS);
+      try {
+        const res = await fetch('/api/weather');
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+        if (data.regions) {
+          renderCards(data.regions);
+          document.getElementById('updated-line').innerHTML = formatSingaporeTime(data.updatedAt);
+        }
+      } catch (err) {
+        document.getElementById('updated-line').textContent = 'Unable to load live data. Refresh to retry.';
+      }
+    }
+
+    loadWeather();
+  </script>
+</body>
+</html>
