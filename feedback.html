@@ -3,100 +3,111 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Feedback — Weather in Singapore</title>
+  <title>SG Weather — Feedback</title>
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #FFFFFF;
-      color: #0A9CE0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 36px 16px;
+      justify-content: center;
+      padding: 40px 16px;
+      margin: 0;
     }
-    h1 {
-      color: #90D5F8;
-      font-size: 2rem;
-      margin-bottom: 8px;
-    }
-    p {
-      font-size: 0.92rem;
-      margin-bottom: 24px;
-      text-align: center;
-    }
-    form {
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      max-width: 460px;
       width: 100%;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      padding: 28px;
     }
-    label {
-      display: flex;
-      flex-direction: column;
-      font-size: 0.88rem;
-      font-weight: 700;
-      gap: 6px;
-    }
+    h1 { font-size: 1.4rem; margin: 0 0 8px; }
+    p.sub { color: #64748b; font-size: 0.92rem; margin: 0 0 20px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
     input, textarea {
-      border: 2px solid #90D5F8;
-      border-radius: 8px;
+      width: 100%;
+      box-sizing: border-box;
       padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
       font-size: 0.95rem;
+      margin-bottom: 16px;
       font-family: inherit;
-      color: #1E3A5F;
     }
-    input:focus, textarea:focus {
-      outline: none;
-      border-color: #0A9CE0;
-    }
+    textarea { min-height: 110px; resize: vertical; }
     button {
-      background: #059BE5;
-      color: #FFFFFF;
+      width: 100%;
+      background: #0f172a;
+      color: #fff;
       border: none;
-      border-radius: 999px;
+      border-radius: 8px;
       padding: 12px;
-      font-size: 1rem;
-      font-weight: 700;
+      font-size: 0.95rem;
+      font-weight: 600;
       cursor: pointer;
-      margin-top: 6px;
     }
-    button:hover {
-      background: #0884C7;
-    }
-    .back-link {
-      margin-top: 20px;
-      font-size: 0.88rem;
-      color: #0A9CE0;
-    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status { margin-top: 14px; font-size: 0.9rem; text-align: center; }
+    .ok { color: #16a34a; }
+    .err { color: #dc2626; }
+    .back { display: inline-block; margin-top: 18px; color: #475569; text-decoration: none; font-size: 0.88rem; }
   </style>
 </head>
 <body>
-  <h1>Feedback & Bug Reports</h1>
-  <p>Spotted an issue or have a suggestion? Let me know below.</p>
+  <div class="card">
+    <h1>Send Feedback</h1>
+    <p class="sub">Spotted a bug or have a suggestion for SG Weather? Let us know.</p>
+    <form id="fb-form">
+      <label for="name">Name (optional)</label>
+      <input id="name" name="name" type="text" placeholder="Your name" />
 
-  <form action="https://api.web3forms.com/submit" method="POST">
-   <input type="hidden" name="access_key" value="paste-your-real-web3forms-key-here" />
-    <input type="hidden" name="subject" value="SG Weather App Feedback" />
+      <label for="email">Email (optional)</label>
+      <input id="email" name="email" type="email" placeholder="you@example.com" />
 
-    <label>
-      Name (Optional)
-      <input type="text" name="name" placeholder="Your name" />
-    </label>
+      <label for="message">Message *</label>
+      <textarea id="message" name="message" required placeholder="Write your feedback..."></textarea>
 
-    <label>
-      Email (Optional, if you'd like a reply)
-      <input type="email" name="email" placeholder="you@example.com" />
-    </label>
+      <button type="submit" id="submit-btn">Submit Feedback</button>
+      <div id="status" class="status"></div>
+    </form>
+    <a class="back" href="/">← Back to SG Weather</a>
+  </div>
 
-    <label>
-      Message
-      <textarea name="message" rows="5" required placeholder="Share your feedback or bug report..."></textarea>
-    </label>
+  <script>
+    const form = document.getElementById('fb-form');
+    const btn = document.getElementById('submit-btn');
+    const statusEl = document.getElementById('status');
 
-    <button type="submit">Send Feedback</button>
-  </form>
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      statusEl.textContent = 'Sending...';
+      statusEl.className = 'status';
 
-  <a class="back-link" href="/">← Back to Weather in Singapore</a>
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: form.name.value,
+            email: form.email.value,
+            message: form.message.value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Submission failed');
+
+        statusEl.textContent = 'Thank you! Your feedback has been received.';
+        statusEl.className = 'status ok';
+        form.reset();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = 'status err';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
