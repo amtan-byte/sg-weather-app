@@ -1,1 +1,40 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback Inbox — SG Weather</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 20px; color: #0f172a; }
+    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .meta { font-size: 0.85rem; color: #64748b; margin-bottom: 8px; }
+    .del { background: #ef4444; color: #fff; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>SG Weather — Feedback Inbox</h1>
+  <div id="list">Loading...</div>
+  <script>
+    const pw = prompt("Enter admin password:");
+    async function load() {
+      const res = await fetch(`/api/feedback?pw=${encodeURIComponent(pw || "")}`);
+      if (!res.ok) { document.getElementById("list").textContent = "Unauthorized"; return; }
+      const { items } = await res.json();
+      const el = document.getElementById("list");
+      if (!items.length) { el.textContent = "No feedback yet."; return; }
+      el.innerHTML = items.map(i => `
+        <div class="card">
+          <div class="meta"><strong>${i.name}</strong> ${i.email ? `(${i.email})` : ""} &bull; ${new Date(i.createdAt).toLocaleString()}</div>
+          <p style="white-space: pre-wrap; margin: 8px 0;">${i.message}</p>
+          <button class="del" onclick="delItem('${i.id}')">Delete</button>
+        </div>
+      `).join("");
+    }
+    async function delItem(id) {
+      await fetch(`/api/feedback?pw=${encodeURIComponent(pw)}&id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      load();
+    }
+    load();
+  </script>
+</body>
+</html>
